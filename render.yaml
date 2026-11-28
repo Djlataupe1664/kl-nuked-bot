@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: kl-nuked-bot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn main:app --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: TRAVIAN_MAP_URL
+        value: https://ts7.x1.international.travian.com/map.sql
+      - key: GITHUB_BRANCH
+        value: main
+      - key: RUN_HOUR_UTC
+        value: "2"
+      - key: RUN_MINUTE_UTC
+        value: "15"
