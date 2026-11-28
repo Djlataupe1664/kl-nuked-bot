@@ -386,9 +386,31 @@ def daily_job():
     except Exception:
         log.exception("Échec du relevé quotidien")
         return False
+
 @app.post("/run-daily")
 def run_daily():
-    
+    supplied_secret = request.headers.get("X-Run-Secret", "")
+
+    if not RUN_ENDPOINT_SECRET or not hmac.compare_digest(
+        supplied_secret, RUN_ENDPOINT_SECRET
+    ):
+        return jsonify({"error": "Accès refusé"}), 403
+
+    log.info("Déclenchement sécurisé du relevé quotidien.")
+    success = daily_job()
+
+    if not success:
+        return jsonify({
+            "status": "error",
+            "message": "Le relevé a échoué."
+        }), 500
+
+    return jsonify({
+        "status": "ok",
+        "message": "Relevé quotidien terminé."
+    }), 200
+
+
 @app.get("/")
 def home():
     return "KL NUKED BOT TS7 is running", 200
@@ -396,10 +418,19 @@ def home():
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "ok", "bot": "KL NUKED BOT", "world": "TS7"}), 200
+    return jsonify({
+        "status": "ok",
+        "bot": "KL NUKED BOT",
+        "world": "TS7"
+    }), 200
 
 
-    start_scheduler()
+start_scheduler()
+
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "10000")))
+    app.run(
+        host="0.0.0.0",
+        port=int(os.getenv("PORT", "10000"))
+    )
+
