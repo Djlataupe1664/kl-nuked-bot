@@ -352,7 +352,7 @@ def daily_job():
                                      "La comparaison quotidienne commencera au prochain relevé."},
                     timeout=20,
                 ).raise_for_status()
-                        return True
+        return True
 
         previous_item = previous[-1]
         old_bytes = github_download(previous_item)
