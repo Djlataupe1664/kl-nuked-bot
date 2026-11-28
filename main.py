@@ -333,6 +333,7 @@ def send_discord_report(old_name, new_name, old_count, new_count,
     log.info("Rapport Discord envoyé (HTTP %s)", response.status_code)
 
 
+
 def daily_job():
     try:
         DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -342,77 +343,52 @@ def daily_job():
 
         snapshots = list_snapshots()
         previous = [item for item in snapshots if item["name"] != filename]
+
         if not previous:
             github_save_snapshot(filename, snapshot_bytes)
             log.info("Premier relevé enregistré : il servira de référence. Aucun rapport comparatif.")
+
             if DISCORD_WEBHOOK_URL:
                 session.post(
                     DISCORD_WEBHOOK_URL,
-                    json={"content": "✅ **KL NUKED BOT TS7** : premier relevé enregistré. "
-                                     "La comparaison quotidienne commencera au prochain relevé."},
+                    json={
+                        "content": "✅ **KL NUKED BOT TS7** : premier relevé enregistré. "
+                                   "La comparaison quotidienne commencera au prochain relevé."
+                    },
                     timeout=20,
                 ).raise_for_status()
-        return True
+
+            return True
 
         previous_item = previous[-1]
         old_bytes = github_download(previous_item)
         old_rows = read_csv_bytes(old_bytes)
-        # Lire le nouveau CSV depuis les octets générés.
         new_rows = read_csv_bytes(snapshot_bytes)
-        disappeared, appeared, owner_changes = compare_snapshots(old_rows, new_rows)
+
+        disappeared, appeared, owner_changes = compare_snapshots(
+            old_rows, new_rows
+        )
 
         github_save_snapshot(filename, snapshot_bytes)
+
         send_discord_report(
             previous_item["name"], filename, len(old_rows), new_count,
             disappeared, appeared, owner_changes,
         )
+
         log.info(
             "Terminé : %d disparus, %d nouveaux, %d changements de propriétaire.",
             len(disappeared), len(appeared), len(owner_changes),
         )
-    return True
+
+        return True
+
     except Exception:
         log.exception("Échec du relevé quotidien")
         return False
 @app.post("/run-daily")
 def run_daily():
-    supplied_secret = request.headers.get("X-Run-Secret", "")
-
-    if not RUN_ENDPOINT_SECRET or not hmac.compare_digest(
-        supplied_secret, RUN_ENDPOINT_SECRET
-    ):
-        return jsonify({"error": "Accès refusé"}), 403
-
-    log.info("Déclenchement sécurisé du relevé quotidien.")
-    success = daily_job()
-
-    if not success:
-        return jsonify({"status": "error", "message": "Le relevé a échoué."}), 500
-
-    return jsonify({"status": "ok", "message": "Relevé quotidien terminé."}), 200        
-@app.post("/test-discord")
-def test_discord():
-    supplied_secret = request.headers.get("X-Test-Secret", "")
-
-    if not TEST_ENDPOINT_SECRET or not hmac.compare_digest(
-        supplied_secret, TEST_ENDPOINT_SECRET
-    ):
-        return jsonify({"error": "Accès refusé"}), 403
-
-    if not DISCORD_WEBHOOK_URL:
-        return jsonify({"error": "Webhook Discord absent"}), 500
-
-    try:
-        response = session.post(
-            DISCORD_WEBHOOK_URL,
-            json={"content": "✅ **KL NUKED BOT TS7** : test Discord réussi !"},
-            timeout=20,
-        )
-        response.raise_for_status()
-        return jsonify({"status": "ok", "message": "Test Discord envoyé"}), 200
-    except Exception:
-        log.exception("Échec du test Discord")
-        return jsonify({"error": "Échec de l'envoi Discord"}), 500
+    
 @app.get("/")
 def home():
     return "KL NUKED BOT TS7 is running", 200
