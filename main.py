@@ -7,8 +7,10 @@ import json
 import base64
 import logging
 import re
+import hmac
 from datetime import datetime, timezone
 from pathlib import Path
+from flask import Flask, jsonify, request
 
 import requests
 from flask import Flask, jsonify
@@ -25,6 +27,7 @@ TRAVIAN_MAP_URL = os.getenv(
     "https://ts7.x1.international.travian.com/map.sql",
 )
 DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "")
+TEST_ENDPOINT_SECRET = os.getenv("TEST_ENDPOINT_SECRET", "")
 GITHUB_REPOSITORY = os.getenv("GITHUB_REPOSITORY", "")  # ex: Djlataupe1664/kl-nuked-bot
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
 GITHUB_BRANCH = os.getenv("GITHUB_BRANCH", "main")
@@ -371,7 +374,29 @@ def daily_job():
     except Exception:
         log.exception("Échec du relevé quotidien")
 
+@app.post("/test-discord")
+def test_discord():
+    supplied_secret = request.headers.get("X-Test-Secret", "")
 
+    if not TEST_ENDPOINT_SECRET or not hmac.compare_digest(
+        supplied_secret, TEST_ENDPOINT_SECRET
+    ):
+        return jsonify({"error": "Accès refusé"}), 403
+
+    if not DISCORD_WEBHOOK_URL:
+        return jsonify({"error": "Webhook Discord absent"}), 500
+
+    try:
+        response = session.post(
+            DISCORD_WEBHOOK_URL,
+            json={"content": "✅ **KL NUKED BOT TS7** : test Discord réussi !"},
+            timeout=20,
+        )
+        response.raise_for_status()
+        return jsonify({"status": "ok", "message": "Test Discord envoyé"}), 200
+    except Exception:
+        log.exception("Échec du test Discord")
+        return jsonify({"error": "Échec de l'envoi Discord"}), 500
 @app.get("/")
 def home():
     return "KL NUKED BOT TS7 is running", 200
