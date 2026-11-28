@@ -10,11 +10,9 @@ import re
 import hmac
 from datetime import datetime, timezone
 from pathlib import Path
-from flask import Flask, jsonify, request
 
 import requests
-from flask import Flask, jsonify
-from apscheduler.schedulers.background import BackgroundScheduler
+from flask import Flask, jsonify, request
 
 logging.basicConfig(
     level=os.getenv("LOG_LEVEL", "INFO"),
@@ -28,6 +26,7 @@ TRAVIAN_MAP_URL = os.getenv(
 )
 DISCORD_WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL", "")
 TEST_ENDPOINT_SECRET = os.getenv("TEST_ENDPOINT_SECRET", "")
+RUN_ENDPOINT_SECRET = os.getenv("RUN_ENDPOINT_SECRET", "")
 GITHUB_REPOSITORY = os.getenv("GITHUB_REPOSITORY", "")  # ex: Djlataupe1664/kl-nuked-bot
 GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "")
 GITHUB_BRANCH = os.getenv("GITHUB_BRANCH", "main")
@@ -353,7 +352,7 @@ def daily_job():
                                      "La comparaison quotidienne commencera au prochain relevé."},
                     timeout=20,
                 ).raise_for_status()
-            return
+                        return True
 
         previous_item = previous[-1]
         old_bytes = github_download(previous_item)
@@ -371,9 +370,26 @@ def daily_job():
             "Terminé : %d disparus, %d nouveaux, %d changements de propriétaire.",
             len(disappeared), len(appeared), len(owner_changes),
         )
+    return True
     except Exception:
         log.exception("Échec du relevé quotidien")
+        return False
+@app.post("/run-daily")
+def run_daily():
+    supplied_secret = request.headers.get("X-Run-Secret", "")
 
+    if not RUN_ENDPOINT_SECRET or not hmac.compare_digest(
+        supplied_secret, RUN_ENDPOINT_SECRET
+    ):
+        return jsonify({"error": "Accès refusé"}), 403
+
+    log.info("Déclenchement sécurisé du relevé quotidien.")
+    success = daily_job()
+
+    if not success:
+        return jsonify({"status": "error", "message": "Le relevé a échoué."}), 500
+
+    return jsonify({"status": "ok", "message": "Relevé quotidien terminé."}), 200        
 @app.post("/test-discord")
 def test_discord():
     supplied_secret = request.headers.get("X-Test-Secret", "")
@@ -407,26 +423,7 @@ def health():
     return jsonify({"status": "ok", "bot": "KL NUKED BOT", "world": "TS7"}), 200
 
 
-def start_scheduler():
-    scheduler = BackgroundScheduler(timezone="UTC")
-    scheduler.add_job(
-        daily_job,
-        trigger="cron",
-        hour=RUN_HOUR_UTC,
-        minute=RUN_MINUTE_UTC,
-        id="daily_travian_report",
-        replace_existing=True,
-        max_instances=1,
-        coalesce=True,
-    )
-    scheduler.start()
-    log.info("Planification quotidienne : %02d:%02d UTC", RUN_HOUR_UTC, RUN_MINUTE_UTC)
-    return scheduler
-
+    start_scheduler()
 
 if __name__ == "__main__":
-    start_scheduler()
     app.run(host="0.0.0.0", port=int(os.getenv("PORT", "10000")))
-else:
-    # Render/Gunicorn : un seul worker doit être utilisé pour éviter plusieurs schedulers.
-    start_scheduler()
