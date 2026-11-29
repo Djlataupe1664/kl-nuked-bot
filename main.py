@@ -686,15 +686,15 @@ def daily_job():
 
         # Sauvegarde du nouveau relevé avant l'envoi du rapport.
         github_save_snapshot(filename, snapshot_bytes)
-
-     send_discord_report(
+        send_discord_report(
     old_name,
     filename,
-    len(old_rows),
+       len(old_rows),
     len(new_rows),
     disappeared,
     appeared,
     owner_changes,
+    deleted_accounts,
 )
 
         log.info(
