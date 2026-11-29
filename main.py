@@ -185,14 +185,15 @@ def extract_x_world(sql_text):
                     if len(fields) >= 11:
                         try:
                             rows.append({
-                                "id": str(fields[0]),
-                                "x": int(float(fields[1])),
-                                "y": int(float(fields[2])),
-                                "village": str(fields[5] or ""),
-                                "player": str(fields[7] or ""),
-                                "alliance": str(fields[9] or ""),
-                                "pop": int(float(fields[10] or 0)),
-                            })
+    "id": str(fields[0]),
+    "x": int(float(fields[1])),
+    "y": int(float(fields[2])),
+    "player_id": str(fields[6] or ""),
+    "village": str(fields[5] or ""),
+    "player": str(fields[7] or ""),
+    "alliance": str(fields[9] or ""),
+    "pop": int(float(fields[10] or 0)),
+})
 
                         except (ValueError, TypeError):
                             log.warning(
