@@ -254,9 +254,10 @@ def fetch_snapshot():
     output = io.StringIO(newline="")
     writer = csv.DictWriter(
         output,
-        fieldnames=[
-            "id", "x", "y", "village", "player", "alliance", "pop"
-        ],
+      fieldnames=[
+    "id", "player_id", "x", "y",
+    "village", "player", "alliance", "pop"
+]
     )
     writer.writeheader()
     writer.writerows(unique.values())
