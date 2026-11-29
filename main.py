@@ -590,7 +590,24 @@ def send_discord_report(old_name, new_name, old_count, new_count, disappeared, a
         "**disparu du relevé**. Cela ne prouve pas à lui seul "
         "qu'il a été nuké : vérification en jeu nécessaire.",
     ])
+    lines.extend([
+        "",
+        f"👤 **Deleted Accounts : {len(deleted_accounts)}**",
+    ])
 
+    if deleted_accounts:
+        for account in deleted_accounts[:MAX_DISPLAY]:
+            alliances = ", ".join(account["alliances"]) or "Sans alliance"
+            lines.append(
+                f"**{account['player']}** — Ancienne alliance : [{alliances}]"
+            )
+
+        if len(deleted_accounts) > MAX_DISPLAY:
+            lines.append(
+                f"… et {len(deleted_accounts) - MAX_DISPLAY} autres comptes."
+            )
+    else:
+        lines.append("Aucun compte supprimé.")
     description = "\n".join(lines)
 
     if len(description) > 3900:
@@ -686,10 +703,10 @@ def daily_job():
 
         # Sauvegarde du nouveau relevé avant l'envoi du rapport.
         github_save_snapshot(filename, snapshot_bytes)
-        send_discord_report(
+send_discord_report(
     old_name,
     filename,
-       len(old_rows),
+    len(old_rows),
     len(new_rows),
     disappeared,
     appeared,
