@@ -401,8 +401,7 @@ def read_csv_bytes(content):
         
 result[village_id] = {
     "id": village_id,
-    "player_id": str(row.get("player_id", "") or ""),
-    "x": int(float(row["x"] or 0)),
+"player_id": str(row.get("player_id", "") or ""),    "x": int(float(row["x"] or 0)),
     "y": int(float(row["y"] or 0)),
     "village": row["village"] or "?",
     "player": row["player"] or "?",
@@ -514,8 +513,7 @@ def compare_snapshots(old_rows, new_rows):
         key=lambda account: account["player"].casefold()
     )
 
-    return disappeared, appeared, owner_changes, deleted_accounts = compare_snapshots(old_rows, new_rows)
-
+return disappeared, appeared, owner_changes, deleted_accounts
 
 # ---------------------------------------------------------------------------
 # RAPPORT DISCORD
