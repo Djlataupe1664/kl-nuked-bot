@@ -510,8 +510,7 @@ def compare_snapshots(old_rows, new_rows):
         key=lambda account: account["player"].casefold()
     )
 
-return disappeared, appeared, owner_changes, deleted_accounts
-
+    return disappeared, appeared, owner_changes, deleted_accounts
 # ---------------------------------------------------------------------------
 # RAPPORT DISCORD
 # ---------------------------------------------------------------------------
@@ -551,7 +550,30 @@ def send_discord_report(old_name, new_name, old_count, new_count, disappeared, a
             )
     else:
         lines.append("Aucun village disparu.")
+lines.extend([
+        "",
+        "ℹ️ Un village absent de `map.sql` est signalé comme "
+        "**disparu du relevé**. Cela ne prouve pas à lui seul "
+        "qu'il a été nuké : vérification en jeu nécessaire.",
+    ])
+    lines.extend([
+        "",
+        f"👤 **Deleted Accounts : {len(deleted_accounts)}**",
+    ])
 
+    if deleted_accounts:
+        for account in deleted_accounts[:MAX_DISPLAY]:
+            alliances = ", ".join(account["alliances"]) or "Sans alliance"
+            lines.append(
+                f"**{account['player']}** — Ancienne alliance : [{alliances}]"
+            )
+
+        if len(deleted_accounts) > MAX_DISPLAY:
+            lines.append(
+                f"… et {len(deleted_accounts) - MAX_DISPLAY} autres comptes."
+            )
+    else:
+        lines.append("Aucun compte supprimé.")
     lines.extend([
         "",
         f"🏗️ **Nouveaux villages : {len(appeared)}**",
@@ -579,30 +601,7 @@ def send_discord_report(old_name, new_name, old_count, new_count, disappeared, a
                 f"{old['player']} → {new['player']}"
             )
 
-    lines.extend([
-        "",
-        "ℹ️ Un village absent de `map.sql` est signalé comme "
-        "**disparu du relevé**. Cela ne prouve pas à lui seul "
-        "qu'il a été nuké : vérification en jeu nécessaire.",
-    ])
-    lines.extend([
-        "",
-        f"👤 **Deleted Accounts : {len(deleted_accounts)}**",
-    ])
-
-    if deleted_accounts:
-        for account in deleted_accounts[:MAX_DISPLAY]:
-            alliances = ", ".join(account["alliances"]) or "Sans alliance"
-            lines.append(
-                f"**{account['player']}** — Ancienne alliance : [{alliances}]"
-            )
-
-        if len(deleted_accounts) > MAX_DISPLAY:
-            lines.append(
-                f"… et {len(deleted_accounts) - MAX_DISPLAY} autres comptes."
-            )
-    else:
-        lines.append("Aucun compte supprimé.")
+    
     description = "\n".join(lines)
 
     if len(description) > 3900:
