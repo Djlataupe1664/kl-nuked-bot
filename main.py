@@ -398,15 +398,18 @@ def read_csv_bytes(content):
 
     for row in reader:
         village_id = str(row["id"])
-        result[village_id] = {
-            "id": village_id,
-            "x": int(float(row["x"] or 0)),
-            "y": int(float(row["y"] or 0)),
-            "village": row["village"] or "?",
-            "player": row["player"] or "?",
-            "alliance": row["alliance"] or "",
-            "pop": int(float(row["pop"] or 0)),
-        }
+        
+result[village_id] = {
+    "id": village_id,
+    "player_id": str(row.get("player_id", "") or ""),
+    "x": int(float(row["x"] or 0)),
+    "y": int(float(row["y"] or 0)),
+    "village": row["village"] or "?",
+    "player": row["player"] or "?",
+    "alliance": row["alliance"] or "",
+    "pop": int(float(row["pop"] or 0)),
+}
+
 
     return result
 
