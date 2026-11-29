@@ -514,23 +514,14 @@ def compare_snapshots(old_rows, new_rows):
         key=lambda account: account["player"].casefold()
     )
 
-    return disappeared, appeared, owner_changes, deleted_accounts
-
+    return disappeared, appeared, owner_changes, deleted_accounts = compare_snapshots(old_rows, new_rows)
 
 
 # ---------------------------------------------------------------------------
 # RAPPORT DISCORD
 # ---------------------------------------------------------------------------
 
-def send_discord_report(
-    old_name,
-    new_name,
-    old_count,
-    new_count,
-    disappeared,
-    appeared,
-    owner_changes,
-):
+def send_discord_report(old_name, new_name, old_count, new_count, disappeared, appeared, owner_changes, deleted_accounts):
     if not DISCORD_WEBHOOK_URL:
         raise RuntimeError(
             "Variable DISCORD_WEBHOOK_URL absente dans Render."
@@ -696,15 +687,15 @@ def daily_job():
         # Sauvegarde du nouveau relevé avant l'envoi du rapport.
         github_save_snapshot(filename, snapshot_bytes)
 
-        send_discord_report(
-            previous_item["name"],
-            filename,
-            len(old_rows),
-            new_count,
-            disappeared,
-            appeared,
-            owner_changes,
-        )
+     send_discord_report(
+    old_name,
+    filename,
+    len(old_rows),
+    len(new_rows),
+    disappeared,
+    appeared,
+    owner_changes,
+)
 
         log.info(
             "Terminé : %d disparus, %d nouveaux, "
