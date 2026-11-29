@@ -117,8 +117,9 @@ def sql_value(raw):
     return raw
 
 
+
 def extract_x_world(sql_text):
-    """Extrait les villages de la table x_world de map.sql."""
+    """Extrait les villages de la table x_world de Travian TS7."""
     rows = []
 
     insert_pattern = re.compile(
@@ -174,23 +175,36 @@ def extract_x_world(sql_text):
                         for value in split_sql_values(tuple_text)
                     ]
 
-                    # Schéma map.sql : id,x,y,tribe,village,player,alliance,pop
-                    if len(fields) >= 8:
+                    # Format TS7 : 16 champs
+                    # 0=id, 1=x, 2=y, 3=tribe
+                    # 4=village_id, 5=village
+                    # 6=player_id, 7=player
+                    # 8=alliance_id, 9=alliance
+                    # 10=population
+
+                    if len(fields) >= 11:
                         try:
                             rows.append({
                                 "id": str(fields[0]),
                                 "x": int(float(fields[1])),
                                 "y": int(float(fields[2])),
-                                "village": str(fields[4]),
-                                "player": str(fields[5]),
-                                "alliance": str(fields[6]),
-                                "pop": int(float(fields[7] or 0)),
+                                "village": str(fields[5] or ""),
+                                "player": str(fields[7] or ""),
+                                "alliance": str(fields[9] or ""),
+                                "pop": int(float(fields[10] or 0)),
                             })
+
                         except (ValueError, TypeError):
                             log.warning(
-                                "Tuple x_world ignoré : %s",
+                                "Tuple x_world invalide : %s",
                                 tuple_text[:160],
                             )
+
+                    else:
+                        log.warning(
+                            "Tuple x_world trop court : %s champs",
+                            len(fields),
+                        )
 
                     i += 1
                     break
@@ -203,6 +217,11 @@ def extract_x_world(sql_text):
         raise ValueError(
             "Aucun village x_world extrait. Vérifier le format de map.sql."
         )
+
+    log.info(
+        "Extraction TS7 terminée : %s villages récupérés.",
+        len(rows),
+    )
 
     return rows
 
