@@ -415,6 +415,8 @@ result[village_id] = {
 
 
 def compare_snapshots(old_rows, new_rows):
+    
+def compare_snapshots(old_rows, new_rows):
     disappeared = [
         old_rows[key]
         for key in old_rows.keys() - new_rows.keys()
@@ -431,19 +433,75 @@ def compare_snapshots(old_rows, new_rows):
         old = old_rows[key]
         new = new_rows[key]
 
-        if old["player"] != new["player"]:
+        old_player_id = old.get("player_id", "")
+        new_player_id = new.get("player_id", "")
+
+        if old_player_id and new_player_id:
+            changed = old_player_id != new_player_id
+        else:
+            changed = old["player"] != new["player"]
+
+        if changed:
             owner_changes.append((old, new))
+
+    # Comptes présents dans l'ancien relevé
+    old_accounts = {}
+
+    for village in old_rows.values():
+        player_id = village.get("player_id", "")
+        player_name = village["player"]
+
+        account_key = (
+            ("id", player_id)
+            if player_id
+            else ("name", player_name.casefold())
+        )
+
+        if account_key not in old_accounts:
+            old_accounts[account_key] = {
+                "player": player_name,
+                "alliances": set(),
+            }
+
+        if village["alliance"]:
+            old_accounts[account_key]["alliances"].add(
+                village["alliance"]
+            )
+
+    # Identifiants et noms présents dans le nouveau relevé
+    new_account_keys = set()
+
+    for village in new_rows.values():
+        player_id = village.get("player_id", "")
+
+        if player_id:
+            new_account_keys.add(("id", player_id))
+
+        new_account_keys.add(
+            ("name", village["player"].casefold())
+        )
+
+    deleted_accounts = []
+
+    for account_key, account in old_accounts.items():
+        if account_key not in new_account_keys:
+            deleted_accounts.append({
+                "player": account["player"],
+                "alliances": sorted(account["alliances"]),
+            })
 
     disappeared.sort(
         key=lambda row: (
             row["alliance"], row["player"], row["village"]
         )
     )
+
     appeared.sort(
         key=lambda row: (
             row["alliance"], row["player"], row["village"]
         )
     )
+
     owner_changes.sort(
         key=lambda pair: (
             pair[0]["alliance"],
@@ -452,7 +510,12 @@ def compare_snapshots(old_rows, new_rows):
         )
     )
 
-    return disappeared, appeared, owner_changes
+    deleted_accounts.sort(
+        key=lambda account: account["player"].casefold()
+    )
+
+    return disappeared, appeared, owner_changes, deleted_accounts
+
 
 
 # ---------------------------------------------------------------------------
