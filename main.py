@@ -411,9 +411,6 @@ result[village_id] = {
 
 
     return result
-
-
-def compare_snapshots(old_rows, new_rows):
     
 def compare_snapshots(old_rows, new_rows):
     disappeared = [
