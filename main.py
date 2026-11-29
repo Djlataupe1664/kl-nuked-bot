@@ -774,6 +774,60 @@ def test_discord():
         }), 500
 
 
+@app.post("/test-report")
+def test_report():
+    supplied_secret = request.headers.get("X-Run-Secret", "")
+
+    if (
+        not RUN_ENDPOINT_SECRET
+        or not hmac.compare_digest(
+            supplied_secret,
+            RUN_ENDPOINT_SECRET,
+        )
+    ):
+        return jsonify({"error": "Accès refusé"}), 403
+
+    if not DISCORD_WEBHOOK_URL:
+        return jsonify({"error": "Webhook Discord absent"}), 500
+
+    description = (
+        "**SIMULATION — DONNÉES FICTIVES**\n\n"
+        "**Période :** TEST IMMEDIAT\n"
+        "**Villages sur la carte :** 1000 → 998\n\n"
+        "💀 **Villages disparus : 2**\n"
+        "[KL] **JoueurTest1** — VillageTest1 (10|20) — 500 pop\n"
+        "[ABC] **JoueurTest2** — VillageTest2 (-15|30) — 350 pop\n\n"
+        "🏗️ **Nouveaux villages : 0**\n"
+        "👤 **Comptes supprimés : 1 (simulation)**\n"
+        "[XYZ] **JoueurTest3** — compte supprimé\n\n"
+        "⚠️ Ceci est un test avec des données fictives."
+    )
+
+    try:
+        response = session.post(
+            DISCORD_WEBHOOK_URL,
+            json={
+                "embeds": [{
+                    "title": "💀 KL NUKED BOT — Rapport de test TS7",
+                    "description": description,
+                    "color": 0xB22222,
+                    "timestamp": datetime.now(timezone.utc).isoformat(),
+                }]
+            },
+            timeout=20,
+        )
+        response.raise_for_status()
+
+        return jsonify({
+            "status": "ok",
+            "message": "Rapport de test envoyé sur Discord."
+        }), 200
+
+    except Exception:
+        log.exception("Échec du rapport de test.")
+        return jsonify({"error": "Échec de l'envoi Discord."}), 500
+
+
 # Démarrage du scheduler au chargement du module par Gunicorn.
 start_scheduler()
 
